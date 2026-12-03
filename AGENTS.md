@@ -13,6 +13,6 @@ Details: docs/reference/architecture/ecosystem.md (generated on every merge).
   `Depends-On: https://github.com/<owner>/<repo>/pull/<n>` (or `Depends-On: <owner>/<repo>#<n>`; `Depends-On: #<n>` for this repository).
 - The hub's `Flamingo Code Graph / change-set` commit status fails a new pull request that is in no change set.
 - Never edit the hub’s `flamingo-change-set` or `flamingo-change-set-suggestion` blocks in a pull request description (HTML-comment markers); the hub maintains them.
-- The Flamingo reviewer then checks imports and consumers against that pull request’s branch and states the merge order.
+- The flamingo reviewer then checks imports and consumers against that pull request’s branch and states the merge order.
 - Before changing code on a pull request, load its set: `/change-set <owner/repo#n>` or the hub MCP tool `get_change_set`. Then pass that pull request as `pull_request` to `resolve_code_imports` and `find_code_consumers`, so they read the siblings’ open branches too.
 <!-- flamingo-ecosystem:end -->

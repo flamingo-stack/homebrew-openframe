@@ -1,125 +1,111 @@
-
 # Homebrew Openframe
 
-The official [Homebrew](https://brew.sh) tap for the **OpenFrame Client**, part of the Flamingo AI OpenFrame platform. This repository is a Homebrew tap — a Git repository of formulas and casks that extends what `brew` can install beyond Homebrew's default collection — not an application, library, or service with its own runtime.
+Homebrew Openframe (`flamingo-stack/homebrew-openframe`) is the **Homebrew tap** for OpenFrame — the repository that lets macOS (and Linux-with-Homebrew) users install the OpenFrame client with a single `brew` command instead of building it from source. A Homebrew tap is a small repository of package "formulas" that tells the `brew` command where to fetch a piece of software, how to verify it, and how to install it on a user's machine.
 
-Its sole purpose is to let macOS users and IT administrators install, upgrade, and uninstall the OpenFrame Client using the same `brew` commands they already use for every other tool on their machine, instead of downloading a custom installer by hand.
+OpenFrame itself integrates several upstream open-source projects — Fleet, MeshCentral and Osquery — alongside code contributed by Flamingo AI. This tap focuses narrowly on **distribution**: packaging and delivering the OpenFrame client through the Homebrew package manager that developers and IT operators already use every day. It carries no application backend, frontend, or runtime service of its own — it is a leaf in the Flamingo ecosystem, consumed directly by end users through the `brew` command rather than by other repositories.
 
 ## Features
 
-- **Single command install** — adds the OpenFrame Client to the standard Homebrew workflow via `brew tap` and `brew install`, with no bespoke installer to learn.
-- **Versioned channels** — supports installing specific release channels (stable, stage, or dev), letting teams pick the maturity level that fits their needs.
-- **Straightforward upgrades and removal** — the client can be upgraded or uninstalled using familiar Homebrew cask commands (`brew upgrade --cask`, `brew uninstall --cask`).
-- **Consistent with macOS tooling conventions** — fits naturally alongside other developer and IT tooling already managed through Homebrew.
+- **One-command install** — Homebrew handles downloading, verifying, and placing the OpenFrame client on the `$PATH`, removing the need to clone the main OpenFrame repository or manage build toolchains locally.
+- **Familiar tooling** — anyone already using Homebrew for macOS or Linux package management can adopt OpenFrame with the same workflow they use for every other CLI tool.
+- **Versioned, repeatable installs** — Homebrew formulas pin specific versions and checksums, so installs are reproducible across machines.
+- **Easy upgrades and removal** — standard `brew upgrade` and `brew uninstall` commands apply, so lifecycle management follows Homebrew's conventions rather than a bespoke installer.
+- **Low footprint** — this repository contains only the tap/formula definitions needed for distribution.
 
-## Technology stack
+## Quick Start
 
-This repository is a Homebrew tap: it holds cask/formula definitions consumed by the `brew` CLI. It does not ship application source code, a frontend, a backend service, or a language-specific build toolchain (no `package.json`, no `pom.xml`, no lockfile). The only "runtime" involved is Homebrew itself, running on macOS.
+If you already have Homebrew installed, this is the entire setup:
 
-The actual OpenFrame Client binary and the broader OpenFrame platform (including the OpenFrame CLI and the OpenFrame OSS Tenant) live in other repositories; this tap only tells Homebrew where to find and how to install that client.
+```bash
+# 1. Add the OpenFrame tap to your local Homebrew installation
+brew tap flamingo-stack/openframe
+
+# 2. Install the OpenFrame client formula from the tap
+brew install openframe
+
+# 3. Confirm the binary is on your PATH
+openframe --version
+```
+
+If you do not have Homebrew yet, install it first from [brew.sh](https://brew.sh) before running the commands above — Homebrew itself is a prerequisite of this tap, not something this repository installs for you.
+
+### Prerequisites
+
+| Requirement | Why You Need It |
+|---|---|
+| Homebrew package manager | This repository only works as a Homebrew tap; `brew` must already be installed |
+| macOS 12+ (or Linux via Homebrew) | Primary supported OS for Homebrew-based installs |
+| Command Line Tools for Xcode | Provides `git`, compilers, and other build essentials Homebrew depends on |
+| Git 2.x | Used by Homebrew to clone/update taps |
+| Network access to GitHub | Homebrew clones this repository and downloads release artifacts over HTTPS |
+
+Verify your environment before tapping this repository:
+
+```bash
+brew --version
+brew doctor
+git --version
+echo $PATH
+```
+
+### Keeping Your Install Current
+
+```bash
+brew update
+brew upgrade openframe
+```
+
+### Uninstalling
+
+```bash
+# Remove the installed binary
+brew uninstall openframe
+
+# Remove the tap itself
+brew untap flamingo-stack/openframe
+```
+
+## Technology Stack
+
+This repository is a **Homebrew tap**: a Git repository of Ruby formula files that teach the `brew` package manager how to find, download, verify, and install OpenFrame tools. It defines no application runtime of its own — the formula(s) it ships describe how to fetch and build the OpenFrame client, which itself integrates upstream projects **Fleet**, **MeshCentral**, and **Osquery** alongside Flamingo AI's own contributions.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  user[macOS User] -->|brew tap| brew[brew CLI]
-  brew -->|registers| tap[Homebrew Openframe Tap]
-  tap -->|provides| cask[openframe-client Cask Definition]
-  user -->|brew install --cask| brew
-  brew -->|reads| cask
-  brew -->|installs| client[OpenFrame Client App]
-  client -->|connects to| platform[OpenFrame Platform]
+    Dev["User / Operator"] --> Brew["brew Command"]
+    Brew --> Tap["homebrew-openframe Tap"]
+    Tap --> Formula["OpenFrame Formula"]
+    Formula --> Install["OpenFrame Client Installed Locally"]
 ```
 
-This repository's role in the wider ecosystem graph is currently recorded as unknown, and it publishes no artifact pinned by another repository, nor does any repository appear as a recorded consumer of it. Index coverage is partial — the OpenFrame CLI and OpenFrame OSS Tenant repositories (where the actual client application and platform live) are not currently indexed, along with one further repository not visible here. An absence of recorded consumers does not mean the tap is unused; it reflects what the current index covers, not the full picture of how OpenFrame users consume it.
-
-## Quick Start
-
-### Prerequisites
-
-- **macOS** with [Homebrew](https://brew.sh) installed.
-- A terminal application (`Terminal.app`, `iTerm2`, etc.).
-
-If you don't have Homebrew yet, install it from [https://brew.sh](https://brew.sh) first.
-
-### 5-Minute Setup
-
-Tap this repository and install the OpenFrame Client cask:
-
-```bash
-# 1. Add the flamingo-stack OpenFrame tap
-brew tap flamingo-stack/openframe
-
-# 2. Install the OpenFrame Client
-brew install --cask openframe-client
-
-# 3. Verify the tap is registered
-brew tap-info flamingo-stack/openframe
-```
-
-Homebrew resolves the cask from this tap, downloads the OpenFrame Client, and installs it like any other macOS application.
-
-Confirm the install succeeded:
-
-```bash
-# Confirm the cask is installed
-brew list --cask | grep openframe-client
-
-# Open the installed application
-open -a "OpenFrame Client"
-```
-
-### Installing a specific channel
-
-OpenFrame Client builds may be published under different channels (stable, stage, or dev). If you need a pre-release build instead of the default stable one, follow the dedicated guide: [Install a specific OpenFrame Client channel (stage or dev)](./docs/getting-started/how-to/install-a-specific-openframe-client-channel-stage-or-dev.md).
-
-### Upgrading and uninstalling
-
-```bash
-# Upgrade to the latest version published on your tapped channel
-brew upgrade --cask openframe-client
-
-# Uninstall the OpenFrame Client
-brew uninstall --cask openframe-client
-
-# Remove the tap entirely (optional cleanup)
-brew untap flamingo-stack/openframe
-```
-
-See [Upgrade or uninstall the OpenFrame Client cask](./docs/getting-started/how-to/upgrade-or-uninstall-the-openframe-client-cask.md) for full details.
-
-## Reference
-
-Reference documentation is being built. Check back soon.
-
-## Getting Started
-
-- [Introduction](./docs/getting-started/introduction.md)
-- [Prerequisites](./docs/getting-started/prerequisites.md)
-- [Quick Start](./docs/getting-started/quick-start.md)
-- [First Steps](./docs/getting-started/first-steps.md)
-- [Install the OpenFrame Client with Homebrew](./docs/getting-started/how-to/install-the-openframe-client-with-homebrew.md)
-- [Install a specific OpenFrame Client channel (stage or dev)](./docs/getting-started/how-to/install-a-specific-openframe-client-channel-stage-or-dev.md)
-- [Upgrade or uninstall the OpenFrame Client cask](./docs/getting-started/how-to/upgrade-or-uninstall-the-openframe-client-cask.md)
-
-## Development
-
-- [Development overview](./docs/development/README.md)
-- [Contribution guidelines](./docs/development/contributing/guidelines.md)
-- [Security practices](./docs/development/security/README.md)
-- [Environment setup](./docs/development/setup/environment.md)
-- [Local development guide](./docs/development/setup/local-development.md)
-- [Testing guidance](./docs/development/testing/README.md)
-
-## License
-
-This repository is licensed under **The Flamingo AI Unified License v1.1**, copyright Flamingo AI, Inc. The license covers all Flamingo AI products, including OpenFrame, and also serves as the Terms of Use. It permits use, copying, modification, and distribution of Flamingo Software, including self-hosting, subject to copyleft and contribution-back obligations, but restricts offering the software as a competing commercial managed service without a separate commercial license from Flamingo AI. Some OpenFrame components incorporate upstream software (Fleet, Osquery, MeshCentral Agent) that remain under their own original licenses as listed in the license's Appendix. See the full text in [LICENSE.md](./LICENSE.md) for complete terms.
+The repository graph currently records no upstream dependencies and no downstream consumers for this tap: it behaves as a self-contained distribution channel, resolved directly by the `brew` command rather than by other repositories in the Flamingo ecosystem. Index coverage for this relationship is partial, so an empty consumer list does not prove nothing else references this tap — it means that relationship has not been indexed yet.
 
 ## Documentation
 
 📚 See the [Documentation](./docs/README.md) for comprehensive guides.
 
+Getting started:
+- [Introduction](./docs/getting-started/introduction.md)
+- [Prerequisites](./docs/getting-started/prerequisites.md)
+- [Quick Start](./docs/getting-started/quick-start.md)
+- [First Steps](./docs/getting-started/first-steps.md)
+- [Install OpenFrame Client via Homebrew](./docs/getting-started/how-to/install-openframe-client-via-homebrew.md)
+
+Development:
+- [Development Overview](./docs/development/README.md)
+- [Architecture Overview](./docs/development/architecture/README.md)
+- [Contributing Guidelines](./docs/development/contributing/guidelines.md)
+- [Security Overview](./docs/development/security/README.md)
+- [Testing Overview](./docs/development/testing/README.md)
+
+## License
+
+This repository is licensed under **The Flamingo AI Unified License v1.1**, as published in `LICENSE.md`. It covers software authored by Flamingo AI, including OpenFrame, and permits use, self-hosting, modification, and redistribution under copyleft terms — including a contribution-back obligation and a restriction against offering the software as a competing commercial managed service without a separate commercial license from Flamingo AI.
+
+OpenFrame integrates upstream components — **Fleet** (MIT License, with documentation under CC BY-SA 4.0), **Osquery** (dual-licensed Apache-2.0 OR GPL-2.0-only), and **MeshCentral Agent** (Apache-2.0) — which remain under their own original licenses as listed in the Appendix of `LICENSE.md`.
+
 ---
 <div align="center">
-  Built with 💛 by the <a href="https://www.flamingo.run/about"><b>Flamingo</b></a> team
+  Built with 💛 by the <a href="https://www.flamingo.run/about"><b>flamingo</b></a> team
 </div>

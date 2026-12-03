@@ -1,140 +1,117 @@
----
-title: Contributing Guidelines
----
 
 # Contributing Guidelines
 
-This document describes how to propose, format, and submit changes to **homebrew-openframe**, the Homebrew tap that distributes the OpenFrame CLI and client as Homebrew formulae/casks. It covers code style, branch naming, the pull request process, commit message format, and the checklist a reviewer applies before merging.
+This document describes how to propose, format, and submit changes to the `homebrew-openframe` tap — the Homebrew formula/cask repository that lets users install OpenFrame client tooling with `brew`. It also documents the workflows that validate and review every change before it reaches `main`.
 
-> This repository is a Homebrew tap. Most of its content is plain-text Ruby formula/cask definitions, repository metadata (`.github/CODEOWNERS`), and the generated automation workflows under `.github/workflows/`. Keep changes small and reviewable: a tap lives or dies on reviewers being able to trust every diff at a glance.
+> This repository is a Homebrew tap. It does not publish a library artifact and does not declare consumers in the organization's code graph (see `get_repo_ecosystem`: coverage is `partial`, and no repository is currently recorded as depending on this one). Its sole function is to serve `brew install`/`brew tap` requests from end users and CI machines, so changes here are judged by whether `brew` can still resolve and install the tap cleanly — not by downstream library consumers.
 
-## Where this fits
+## Before You Start
 
-According to the organization's repository graph, this repository currently publishes no artifact that another repository pins, and no repository is recorded as a consumer of it. Coverage of that graph is **partial** — two related repositories (OpenFrame CLI, OpenFrame OSS Tenant) and one repository not visible from here are not indexed, so an empty consumer list does not prove nothing depends on this tap. In practice, this tap is how end users install the OpenFrame client via Homebrew; see the installation how-to guides for the resulting user-facing flow:
+- Read `../README.md` and `../architecture/README.md` under `docs/development/` for how this repository fits the broader OpenFrame OSS Tenant project.
+- Review `../setup/environment.md` and `../setup/local-development.md` if your change touches how the tap is exercised locally.
+- If your change affects how end users install the OpenFrame client, check `../../getting-started/how-to/install-openframe-client-via-homebrew.md` for the existing documented flow, and keep that document accurate after your change merges.
+- Every repository in the OpenFrame organization carries the same CODEOWNERS policy. In this repository, `.github/CODEOWNERS` assigns `@flamingo-stack/devops-engineers` as the owner for the entire tree (`*`), using last-match-wins pattern order. Any pull request will require their review/approval before merge.
 
-- [Install the OpenFrame client with Homebrew](../../getting-started/how-to/install-the-openframe-client-with-homebrew.md)
-- [Install a specific OpenFrame client channel (stage or dev)](../../getting-started/how-to/install-a-specific-openframe-client-channel-stage-or-dev.md)
-- [Upgrade or uninstall the OpenFrame client cask](../../getting-started/how-to/upgrade-or-uninstall-the-openframe-client-cask.md)
+## Code Style And Conventions
 
-If you are looking for local environment setup or the wider development workflow instead of contribution mechanics, see [Development overview](../README.md), [Environment setup](../setup/environment.md), and [Local development](../setup/local-development.md).
+Homebrew taps are plain Ruby. Keep contributions consistent with the conventions Homebrew itself enforces and expects:
 
-## Code owners
+- **Formula/Cask structure.** Follow the standard Homebrew DSL layout: class declaration, `desc`, `homepage`, `url`, `sha256`/`version`, and an `install` (formula) or `app`/`pkg` stanza (cask). Do not hand-roll alternative patterns — `brew audit` and `brew style` validate against the conventional shape.
+- **One tool, one file.** Each formula or cask lives in its own file under the tap's `Formula/` or `Casks/` directory, named after the package it installs, matching Homebrew's resolution rules.
+- **Pin and verify checksums.** Any URL pointing at a release artifact must carry its matching `sha256` (or Homebrew's declared "no_check" exception, see below). Never leave a checksum stale after bumping a version or URL — a mismatched `sha256` breaks installation for every user.
 
-All paths in this repository are currently owned by `@flamingo-stack/devops-engineers`, as declared in `.github/CODEOWNERS`:
+> **Exception rule inherited from the wider OpenFrame organization:** when a maintained-app external-ref transform overrides the installer URL to point somewhere other than the Homebrew-derived source, the corresponding checksum field must be updated to `no_check` in the same change. Do not change an install URL without also updating the checksum behavior that goes with it — a stale checksum against a new binary will fail installation for every consumer.
 
-```text
-*                          @flamingo-stack/devops-engineers
-```
+- **Keep formulas minimal.** Avoid adding dependencies, patches, or install-time logic beyond what the upstream package actually requires. Minimal formulas are easier to audit and faster to review.
+- **No secrets, no credentials.** Never commit API keys, tokens, or environment-specific paths into a formula, cask, or any script in this repository.
+- **Shell snippets in documentation or scripts** must be POSIX-compatible `bash` unless there is a specific reason to require another shell, and should fail loudly (non-zero exit) rather than silently continuing on error.
 
-`.github/CODEOWNERS` uses last-match-wins semantics: broader patterns must stay above more specific ones. If you add a narrower ownership rule for a subdirectory (for example a future `Formula/` or `Casks/` owner), add it **below** the existing `*` line, not above it, or it will never take effect.
-
----
-
-## Code style and conventions
-
-### General principles
-
-- **Keep formula/cask diffs minimal and mechanical.** A tap's trust model depends on every version bump being a small, obviously-correct diff (URL, checksum, version string). Do not bundle unrelated refactors into a version-bump PR.
-- **Never hand-edit a generated workflow file.** `.github/workflows/code-documentation.yml` and `.github/workflows/flamingo-code-review.yml` are generated and installed by the Flamingo hub's "Setup Workflow", and are explicitly marked as such:
-  - `code-documentation.yml` documents itself as "Installed into a target repository by the multi-platform hub (Setup Workflow). The hub dispatches it to generate this repository's documentation and open a pull request with the result."
-  - `flamingo-code-review.yml` opens with "Generated by the Flamingo hub — do not edit by hand. Per-repo settings live in the hub admin (/admin/code-review); this file is byte-identical across every reviewed repository AND every deployment, which is what makes drift detectable by comparison."
-
-  If a change to either file seems necessary, it belongs in the hub's templates, not as a direct edit here — a direct edit breaks the byte-identical drift check the review workflow relies on.
-- **Never pin a script hash inside workflow YAML.** Scripts the workflows fetch from the hub (`/api/ci/scripts` or the deprecated `/api/doc-orchestrator/scripts` alias) must be verified through the shared `download_and_verify` function against the hub's `manifest.json` digest — never against a SHA pinned in the workflow file itself (the `HASH_*` env var mechanism is retired). Do not reintroduce `curl | bash`, do not execute or source a fetched script before verification, and do not hand-roll a variant of `download_and_verify`.
-- **Respect fork-sentinel conventions where they apply.** Some of the surrounding OpenFrame ecosystem enforces `// >>> OPENFRAME(<slug>): <why>` / `// <<< OPENFRAME(<slug>)` sentinel comments around edits to files that originate upstream. If you are editing a file in this tap that mirrors or vendors content from an upstream project, preserve that convention rather than silently diverging.
-- **One source of truth for every fact.** Do not duplicate a constant, label, version string, or URL in two places when one already owns it (for example, a version number that appears in both a formula and a changelog entry should be updated in lockstep, and ideally derived rather than retyped). If you find the same value hardcoded in two files, prefer fixing the duplication over adding a third copy.
-
-### Ruby (formula/cask) conventions
-
-Where this tap defines Homebrew formulae or casks, keep to idiomatic Homebrew style:
-
-- Match the formatting Homebrew itself expects (two-space indentation, double-quoted strings for interpolation, single-quoted otherwise) so that `brew audit` and `brew style` pass cleanly.
-- Keep `url`, `sha256`, and `version` fields together and update them as a single atomic change — never land a URL bump without its matching checksum.
-- Avoid inline comments that merely restate the field name; comment only non-obvious choices (e.g., why a particular release channel or mirror is used).
-
-### YAML / workflow conventions
-
-- Keep generated workflow files untouched except through the hub's setup/update flow described above.
-- In any YAML you do author directly (e.g., repository metadata), keep keys and values quoted consistently and avoid introducing unquoted values that could be misread as other types.
-
----
-
-## Branch naming and PR process
+## Branch Naming And PR Process
 
 ### Branch naming
 
-Use short, descriptive branch names that signal intent at a glance. Follow the conventions already visible in this repository's own automation, which reserves certain prefixes for specific automated purposes — avoid colliding with them:
-
-| Prefix | Reserved for | Notes |
-|---|---|---|
-| `setup/` | The hub's own setup PRs (workflow installation) | Do not use for manual branches; the review workflow explicitly excludes branches with this prefix from its code-graph triggers. |
-| `code-documentation/` | Automated documentation pipeline PRs (`DOCS_BRANCH_PREFIX`) | Reserved for the documentation pipeline's own branches. |
-| `ai-fix/` | Automated fix branches | Explicitly excluded from the code-graph trigger condition. |
-
-For your own contributions, prefer a pattern such as:
-
-- `fix/<short-description>` — bug fixes (e.g., a broken checksum, a stale download URL)
-- `feat/<short-description>` — new formula/cask additions or new automation
-- `chore/<short-description>` — maintenance that is neither a fix nor a feature (dependency bumps, CODEOWNERS changes)
-- `docs/<short-description>` — documentation-only changes
-
-Keep the slug short, lowercase, and hyphenated.
-
-### PR process
-
-1. **Open the PR against the default branch.** The default branch is what the code-graph job re-indexes on every push (see `.github/workflows/code-documentation.yml`'s `push` trigger, which ignores `docs/**` and `**.md` changes so that a documentation merge never triggers a rebuild of the graph).
-2. **Keep the diff scoped.** A formula/cask bump, a CODEOWNERS change, and a workflow update are three different PRs unless they are causally linked.
-3. **Let automated review run.** This repository has the Flamingo Code Review workflow installed (`.github/workflows/flamingo-code-review.yml`). Depending on how the PR is opened, review either runs automatically or must be requested:
-   - Opening, reopening, or marking a PR ready for review posts an **invitation** comment rather than running a review immediately — review starts only when you act on it (checking its box, commenting, or applying a label).
-   - To request a review explicitly, comment `@flamingo-review` on the PR (use `@flamingo-review full` to force a full re-read of the cumulative diff rather than only the incremental delta since the last review).
-   - Alternatively, apply the `flamingo-review` label from the sidebar; it is a one-shot request and is automatically consumed (removed) once processed. The `flamingo-review-always` label is different: it is durable and subscribes the PR to review on every subsequent push.
-   - None of this works from a fork with write-restricted tokens in the same way — review logic explicitly checks `head.repo.full_name == github.repository` before proceeding, and a comment-triggered review additionally requires the commenter to have `OWNER`, `MEMBER`, or `COLLABORATOR` association.
-4. **Address findings.** Respond to review comments in the PR thread; push follow-up commits to the same branch.
-5. **Merge once checks are green and review is satisfied.** Do not force-push over a review that is in progress unless you intend to ask for a fresh pass (a full re-review can be requested with `@flamingo-review full`).
-
-> Because downstream consumption of this tap by other repositories is only partially indexed (OpenFrame CLI and OpenFrame OSS Tenant are not currently indexed from here), do not assume a formula/cask change is "internal only." Treat version and URL changes as externally visible — they are what end users' `brew install` commands resolve.
-
----
-
-## Commit message format
-
-Write commit messages that explain **why**, not just what changed — the diff already shows what changed. Follow these conventions:
-
-- **Subject line**: imperative mood, no trailing period, ideally under ~72 characters. Example: `Bump openframe-cli cask to v1.4.2`.
-- **Reference the affected formula/cask by name** in the subject when the change is version-scoped, so the history is scannable: `Fix sha256 for openframe stage channel cask`.
-- **Body** (when the change is non-trivial): explain the reason for the change — a new upstream release, a broken download URL, a checksum mismatch, an added release channel — and link the relevant upstream release or issue if one exists.
-- **Keep automation-authored commits distinguishable.** Commits produced by the documentation pipeline or the code-review bot are not something you should imitate by hand; if you are writing a commit yourself, make it clearly human-authored and specific to the change.
-- **Squash fixup commits before merge** where the PR history is just "wip" / "fix typo" cycles, so the merged history reads as one coherent change per logical unit of work.
-
-Example of a good commit message:
+Use a short, descriptive, hyphenated branch name that signals the type of change and its subject, for example:
 
 ```text
-Add dev channel cask for openframe-client
-
-Upstream now ships a `dev` release channel alongside `stage` and
-stable. This adds the corresponding cask so `brew install --cask
-openframe-client-dev` resolves to it, matching the pattern already
-used for the stage channel.
+fix/update-openframe-client-sha256
+feat/add-openframe-agent-cask
+chore/bump-formula-version
+docs/update-install-instructions
 ```
 
----
+Avoid branch names that collide with the automation-reserved prefixes used by this repository's own tooling. The following prefixes are treated specially by the installed workflows and should not be used for manual feature branches:
 
-## Review checklist
+- `setup/` — reserved for the hub's own setup workflow runs.
+- `code-documentation/` — reserved for automated documentation pull requests (see `DOCS_BRANCH_PREFIX` in `.github/workflows/code-documentation.yml`).
+- `ai-fix/` — reserved for automated fix branches produced by the code-review pipeline.
 
-Before requesting review (or before approving one), confirm:
+### Pull request process
 
-- [ ] **Scope.** The PR does exactly one logical thing — a version bump, a new formula/cask, a metadata change, or a docs change — not a mix.
-- [ ] **Formula/cask correctness.** Any `url`, `sha256`, and `version` fields that were touched were touched together and are internally consistent (the checksum matches the file at that URL).
-- [ ] **No hand-edited generated files.** Neither `.github/workflows/code-documentation.yml` nor `.github/workflows/flamingo-code-review.yml` was edited directly outside of the hub's setup/update flow. If a workflow file appears in the diff, confirm it came from a hub-dispatched setup PR, not a manual edit.
-- [ ] **No pinned script hashes reintroduced.** Any workflow change does not add a `HASH_*` env var or otherwise bypass `download_and_verify` / `load_script_manifest` for a hub-served script.
-- [ ] **CODEOWNERS integrity.** If `.github/CODEOWNERS` was touched, broader patterns remain above narrower ones (last-match-wins), and the change does not accidentally remove `@flamingo-stack/devops-engineers` coverage from a path that needs it.
-- [ ] **Branch name does not collide with reserved prefixes.** The branch is not accidentally using `setup/`, `code-documentation/`, or `ai-fix/`, which are reserved for automation.
-- [ ] **Commit messages are meaningful.** The subject is imperative and specific; fixup/wip commits are squashed.
-- [ ] **No duplicated source of truth.** A version string, URL, or constant was not retyped in a second place when an existing field already owns it.
-- [ ] **User-facing impact considered.** If this change affects what `brew install`/`brew install --cask` resolves to, the corresponding install/upgrade/uninstall documentation still describes the correct behavior (see the linked how-to guides above).
+1. **Fork or branch**, make your change on a branch following the naming convention above.
+2. **Open a pull request** against `main` at `https://github.com/flamingo-stack/homebrew-openframe/pulls`.
+3. **Automated checks run automatically.** Two workflows are installed in this repository and act on pull requests:
+   - `🦩 Flamingo Code Documentation` (`.github/workflows/code-documentation.yml`) rebuilds the deterministic code graph on pushes to the default branch and participates in multi-repository change-set tracking on pull request events. It does not run the full documentation pipeline on every PR — only on an explicit `code-documentation` dispatch.
+   - `🦩 Flamingo Code Review` (`.github/workflows/flamingo-code-review.yml`) reviews pull requests on `opened`, `ready_for_review`, `reopened`, `labeled`, and `synchronize` events, and can be invoked on demand.
+4. **Request or trigger a review** if it was not run automatically. Because this repository's review pipeline runs on an "invite" basis rather than automatically reviewing every commit, you may need to:
+   - Check the box in the bot's invitation comment to start the first review, or
+   - Comment `@flamingo-review` on the pull request to ask for a pass (add `full` — i.e. `@flamingo-review full` — to force a full-diff re-review instead of an incremental one), or
+   - Apply the `flamingo-review` label from the sidebar for an on-demand pass (the label is consumed automatically once the review starts, so it can be re-applied for another pass).
+   - Apply `flamingo-review-always` if the branch is a larger or riskier change that should be reviewed on every subsequent push.
+5. **Address review feedback** and push additional commits. Do not force-push over a review in progress without noting it in a PR comment, since the reviewer's incremental-diff tracking is anchored to the previously reviewed head.
+6. **Wait for CODEOWNERS approval.** Because `.github/CODEOWNERS` assigns the whole repository to `@flamingo-stack/devops-engineers`, at least one approval from that team is required before merge, regardless of other reviews.
+7. **Squash or merge** according to the repository's branch protection settings once checks are green and required approvals are in place.
 
----
+> Pull requests from forks are handled with reduced trust by the installed workflows: for example, the code-graph job explicitly excludes forked heads whose branch starts with `ai-fix/`, `setup/`, or `code-documentation/`, and the code-review workflow's comment-triggered lane resolves fork status via the API before checking anything out. Keep this in mind if you are contributing from a fork — some automation steps (and their write-scoped tokens) will not run against fork-authored code.
 
-## A note on repository coverage
+## Commit Message Format
 
-The organization's dependency graph for this repository is marked **partial**: it does not yet have fresh data for OpenFrame CLI, OpenFrame OSS Tenant, or one additional repository not visible from here. When your change could plausibly affect how those repositories (or anything consuming this tap) resolve a formula or cask, do not rely on an empty "consumers" result as proof of safety — verify manually with the maintainers of those repositories if you are unsure.
+Keep commit messages short, imperative, and scoped to a single logical change:
+
+```text
+<type>: <short summary, imperative mood, no trailing period>
+
+<optional body: why the change was made, not just what changed>
+```
+
+Recommended `<type>` prefixes, consistent with the branch-naming scheme above:
+
+| Type | Use for |
+|------|---------|
+| `feat` | A new formula, cask, or install capability |
+| `fix` | A broken URL, checksum, or install step |
+| `chore` | Version bumps, dependency housekeeping |
+| `docs` | Documentation-only changes |
+| `refactor` | Restructuring a formula/cask without changing its behavior |
+
+Examples:
+
+```text
+fix: correct sha256 for openframe-client 1.4.2
+
+The upstream release artifact was re-signed after publish; the
+previous checksum no longer matches and broke `brew install`.
+```
+
+```text
+chore: bump openframe-client formula to v1.5.0
+```
+
+A multi-repository change set can reference a dependency on another repository's pull request with a `Depends-On:` trailer in the PR description — this is read by the hub's change-set tracking (see the `pull_request` trigger comments in `.github/workflows/code-documentation.yml`), not by the commit message itself, so keep that trailer in the PR description rather than inline in a commit.
+
+## Review Checklist
+
+Before requesting review, verify:
+
+- [ ] The formula/cask file follows the standard Homebrew DSL shape (`desc`, `homepage`, `url`, `sha256`/`version`, install stanza).
+- [ ] Every `url` pointing at a binary artifact has a matching, freshly-verified `sha256` — or, if the URL was deliberately overridden away from the Homebrew-derived source, the checksum field was updated to `no_check` in the same change rather than left stale.
+- [ ] No credentials, tokens, or machine-specific paths were introduced anywhere in the diff.
+- [ ] The branch name follows the `type/short-description` convention and does not collide with the reserved automation prefixes (`setup/`, `code-documentation/`, `ai-fix/`).
+- [ ] The commit message(s) follow the `type: summary` format and explain *why*, not just *what*, when the change is non-trivial.
+- [ ] If the change affects the documented install flow, `../../getting-started/how-to/install-openframe-client-via-homebrew.md` was checked for accuracy and updated if needed.
+- [ ] The pull request has been reviewed by (or a review explicitly requested of) `@flamingo-stack/devops-engineers`, since CODEOWNERS covers the entire repository.
+- [ ] Any automated review findings from `🦩 Flamingo Code Review` have been addressed or consciously dismissed with a comment explaining why.
+- [ ] If you expect the change to trigger a documentation rebuild, you understand that the documentation pipeline (`🦩 Flamingo Code Documentation`) only runs its full stages on an explicit dispatch, not on every push — do not assume docs will regenerate automatically from an ordinary commit.
+
+## Getting Help
+
+If you are new to this repository, start with `../../getting-started/introduction.md` and `../../getting-started/prerequisites.md` for background on the broader OpenFrame project, then `../../getting-started/quick-start.md` and `../../getting-started/first-steps.md` to get oriented before making changes here. For local verification workflows, see `../setup/local-development.md`. For security-sensitive changes (for example, anything touching checksums or install URLs), also read `../security/README.md`. For testing expectations across the OpenFrame organization, see `../testing/README.md`.

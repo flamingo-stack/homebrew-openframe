@@ -1,33 +1,24 @@
 # Project Documentation
 
-Welcome to the documentation for **Homebrew Openframe**, the official [Homebrew](https://brew.sh) tap for the OpenFrame Client, part of the Flamingo AI OpenFrame platform.
+Welcome to the documentation for Homebrew Openframe — the Homebrew tap that distributes the OpenFrame client to macOS (and Linux-with-Homebrew) users.
 
 ## 📚 Table of Contents
 
 ### Getting Started
-- [Introduction](./getting-started/introduction.md) - Homebrew Openframe (`flamingo-stack/homebrew-openframe`) is the official Homebrew tap for the OpenFrame Client, part of the Flamingo AI OpenFrame platform
-- [Prerequisites](./getting-started/prerequisites.md) - Confirm you are on macOS and check the OS version before installing the OpenFrame client through this repository's Homebrew tap
-- [Quick Start](./getting-started/quick-start.md) - Add the flamingo-stack OpenFrame tap to install, upgrade, and manage the OpenFrame Client as a Homebrew cask
-- [First Steps](./getting-started/first-steps.md) - What to do right after you've installed the OpenFrame client using the `homebrew-openframe` Homebrew tap
 
-**How-to guides:**
-- [How to install the OpenFrame client with Homebrew](./getting-started/how-to/install-the-openframe-client-with-homebrew.md) - Shows a macOS user how to install the OpenFrame client onto their Mac using Homebrew
-- [How to install a specific OpenFrame client channel (stage or dev)](./getting-started/how-to/install-a-specific-openframe-client-channel-stage-or-dev.md) - Shows how to install a non-production build of the OpenFrame client using Homebrew
-- [How to upgrade or uninstall the OpenFrame client cask](./getting-started/how-to/upgrade-or-uninstall-the-openframe-client-cask.md) - Shows how to upgrade the client to a newer version, or remove it completely
+- [Introduction](./getting-started/introduction.md) - `homebrew-openframe` is the **Homebrew tap** for OpenFrame — it is how macOS (and Linux-with-Homebrew) users install the OpenFrame client without building it from source.
+- [Prerequisites](./getting-started/prerequisites.md) - Confirm Homebrew is installed and see its version.
+- [Quick Start](./getting-started/quick-start.md) - A Homebrew tap does not ship application code — it ships **formulas**: Ruby recipes that tell Homebrew where to fetch a release artifact, how to verify it, and how to install it.
+- [First Steps](./getting-started/first-steps.md) - This guide walks you through what to do right after you install the OpenFrame client through the `flamingo-stack/homebrew-openframe` Homebrew tap.
+- [How to Install OpenFrame Client via Homebrew](./getting-started/how-to/install-openframe-client-via-homebrew.md) - This tutorial shows a macOS user how to install the OpenFrame Client agent on their Mac using Homebrew and the `flamingo-stack/homebrew-openframe` tap, then configure it.
 
 ### Development
-- [Development Overview](./development/README.md) - The development documentation hub for `homebrew-openframe`, the Homebrew tap that distributes the OpenFrame client (CLI and cask) to macOS users via `brew`
-- [Contributing Guidelines](./development/contributing/guidelines.md) - Contributing Guidelines for this repository
 
-**Setup:**
-- [Environment Setup](./development/setup/environment.md) - How to set up a local development environment for working on `homebrew-openframe`
-- [Local Development](./development/setup/local-development.md) - How to clone the tap, exercise it locally against Homebrew, and iterate on formula/cask changes
-
-**Security:**
-- [Security Overview](./development/security/README.md) - Homebrew Openframe is the Homebrew tap that distributes the OpenFrame client as a macOS cask; explains what a Homebrew tap is fundamentally
-
-**Testing:**
-- [Testing Overview](./development/testing/README.md) - Notes on the code graph's coverage of this repository
+- [Development](./development/README.md) - This section of the documentation collects everything related to working on the `homebrew-openframe` repository as a developer or contributor: how the repository is structured, how to test changes, and how to contribute.
+- [Architecture Overview](./development/architecture/README.md) - `homebrew-openframe` is a **Homebrew tap** — a distribution channel repository, not an application or service with its own runtime.
+- [Contributing Guidelines](./development/contributing/guidelines.md) - This document describes how to propose, format, and submit changes to the `homebrew-openframe` tap — the Homebrew formula/cask repository that lets users install the OpenFrame client.
+- [Testing](./development/testing/README.md) - This repository, `flamingo-stack/homebrew-openframe`, is the Homebrew tap that distributes the OpenFrame client to macOS and Linux users via `brew install`.
+- [Security](./development/security/README.md) - Security documentation for the `homebrew-openframe` tap.
 
 ### Reference
 
@@ -38,6 +29,7 @@ Reference documentation is being generated. Check back soon.
 Architecture diagrams are being generated. Check back soon.
 
 ## 📖 Quick Links
+
 - [Project README](../README.md) - Main project README
 - [Contributing](../CONTRIBUTING.md) - How to contribute
 - [License](../LICENSE.md) - License information

@@ -1,151 +1,113 @@
-## Testing
+# Testing
 
-> Homebrew Openframe (`flamingo-stack/homebrew-openframe`) is a Homebrew tap: a thin repository of Ruby Cask/Formula definitions that `brew` reads to install the OpenFrame client. It carries no application source code, no `package.json`, no `pom.xml`, and the repository graph records no build manifest and no consumers or dependencies of its own (see the Ecosystem section below). "Testing" here means validating the tap's Ruby definitions and the install flow they drive, not running a unit-test suite against application logic.
+This repository, `flamingo-stack/homebrew-openframe`, is the Homebrew tap that distributes the OpenFrame client to macOS and Linux users via `brew install`. Unlike the main OpenFrame application repositories (Java backend services, the Rust agent, the frontend), this repository holds **no application source code, package manifest, or test suite** of its own — no `package.json`, no `pom.xml`, no Ruby test harness, and no CI workflow that exercises formula tests were found in the material available for this document.
 
-### How this repository fits the wider system
+> **Note:** No `Formula/*.rb` files, `Brewfile`, `Rakefile`, or RSpec/Homebrew test scaffolding were present in the indexed material for this repository at the time this document was generated. The guidance below reflects what a Homebrew tap of this kind is expected to contain and how to validate it, grounded in what the repository graph and code-review configuration actually confirm.
 
-The organization's code graph has only partial coverage of this repository and reports:
+## What This Repository Actually Contains
 
-- No artifact published by this repository that another repository pins.
-- No repository recorded as a consumer of this one.
-- Three related repositories (OpenFrame CLI, OpenFrame OSS Tenant, and one repository not visible from here) are not indexed, so their absence from the consumer list is not evidence they don't use this tap — it only means no fresh graph exists for them.
+The repository graph (`get_repo_ecosystem`) records this repository's role as **unknown**, with no published artifact, no upstream dependency pinned by this repository, and no downstream consumer recorded in the graph. Coverage is `partial`, meaning the absence of recorded consumers is not proof that nothing installs from this tap — it only means the graph has no fresh snapshot to confirm it either way.
+
+The only concrete, verifiable files surfaced for this repository are:
+
+- `.github/workflows/code-documentation.yml` — the Flamingo documentation pipeline installed into this repository by the hub. It builds a deterministic code graph and generates documentation; it does not run functional tests against the tap.
+- `.github/workflows/flamingo-code-review.yml` — the Flamingo code review workflow, triggered on pull requests, comments, and manual dispatch. It performs AI-assisted review of changes, not test execution.
+- `.github/CODEOWNERS` — assigns review ownership of the entire repository (`*`) to `@flamingo-stack/devops-engineers`.
+
+No `codewiki/`, `apps/`, or `clients/` source trees — the kind that hold unit tests, Rust `cargo test` suites, or Python `pytest` suites in sibling OpenFrame repositories — exist in this repository. A Homebrew tap's "code" is the Ruby formula file(s) under a `Formula/` directory, and no such file was found in the material inlined for this document.
+
+## Test Structure And Organization
+
+Because this repository carries no application code, there is no conventional `tests/` or `spec/` directory to document here. For a Homebrew tap repository in general, the structure Homebrew itself expects — and that should be adopted here once formula files are added — looks like this:
+
+```text
+homebrew-openframe/
+├── Formula/
+│   └── openframe.rb       # the installable formula (not yet present in this repo)
+└── .github/
+    └── workflows/
+        ├── code-documentation.yml
+        └── flamingo-code-review.yml
+```
+
+Homebrew's own tooling (`brew audit`, `brew style`, `brew test`) is what substitutes for a traditional test suite in a tap: it lints the formula's Ruby syntax and metadata, and runs any `test do ... end` block defined inside the formula. Until a `Formula/*.rb` file exists in this repository, none of these commands have anything to check.
 
 ```mermaid
 flowchart LR
-  tap["Homebrew Openframe"]
+    Dev[Developer Change] --> PR[Pull Request]
+    PR --> Review[Flamingo Code Review Workflow]
+    PR --> Docs[Flamingo Code Documentation Workflow]
+    Review --> Merge[Merge to Main]
+    Merge --> Tap[brew tap flamingo-stack/openframe]
+    Tap --> Install["brew install openframe (end user)"]
 ```
 
-In practice, this tap exists to let a user run `brew install` (via a Cask or Formula) to get the OpenFrame client onto their machine. Because the repository holds no source code, automated unit tests in the traditional sense (Jest, JUnit, pytest, cargo test) do not apply here. "Testing" for a Homebrew tap instead means:
+## Running Tests
 
-- Linting and auditing the Ruby Cask/Formula files with Homebrew's own tooling.
-- Running a real (or `--dry-run`) install against the definitions to confirm the cask resolves, downloads, and installs correctly.
-- Verifying upgrade and uninstall paths work as expected.
-
-> If your task also touches the OpenFrame client binary or the OpenFrame CLI that this tap installs, their own test suites live in their respective repositories (OpenFrame CLI, OpenFrame OSS Tenant) — this document only covers what can be verified from within `flamingo-stack/homebrew-openframe`.
-
----
-
-### Test structure and organization
-
-This repository does not have a `test/` or `spec/` directory of its own code — it has no application code to unit test. Instead, "tests" are the validations Homebrew provides out of the box for any tap:
-
-| Validation | What it checks | Tool |
-|---|---|---|
-| Style / lint | Ruby syntax, Homebrew style conventions (quoting, ordering of stanzas, deprecated DSL usage) | `brew style` |
-| Audit | Cask/Formula correctness — valid `url`, `sha256`, `version`, naming conventions, livecheck configuration | `brew audit` |
-| Install smoke test | The cask actually downloads and installs the artifact it points to | `brew install --cask` (or `brew install` for a Formula), optionally with `--dry-run` or `--verbose` |
-| Uninstall / upgrade smoke test | The cask's `uninstall`/`zap` stanzas (if present) clean up correctly, and upgrading from an older version to a newer one succeeds | `brew upgrade --cask`, `brew uninstall --cask`, `brew reinstall --cask` |
-
-These checks are the de-facto "test suite" for this repository: there is no custom test runner, CI test framework, or coverage tool configured in the material available for this tap.
-
-#### Where to look for the definitions being validated
-
-The tap's Cask and/or Formula files are what every check above operates on. When adding or changing one, confirm you are editing the Ruby file under the tap's standard Homebrew layout (a `Casks/` directory for cask definitions, `Formula/` for formula definitions) rather than a copy or a generated artifact. Treat the installable artifacts referenced by the cask — the OpenFrame client build it points at — as external inputs you do not modify from this repository.
-
----
-
-### Running tests
-
-Because this is a tap, "running tests" means running Homebrew's own validation commands against your local checkout, not invoking a project-specific script.
-
-#### 1. Tap your local checkout
-
-Point Homebrew at your working copy so `brew` commands resolve against the file you are editing rather than the published tap:
+There is no test command defined in this repository's manifests (none was found — no `package.json`, no `pom.xml`, no `Rakefile`). If and when a `Formula/openframe.rb` is added, the standard Homebrew validation commands a contributor would run locally are:
 
 ```bash
-git clone https://github.com/flamingo-stack/homebrew-openframe.git
-brew tap --force-auto-update flamingo-stack/openframe "$(pwd)/homebrew-openframe"
+# Validate Ruby syntax and Homebrew style conventions
+brew style Formula/openframe.rb
+
+# Run Homebrew's structural and metadata audit
+brew audit --strict Formula/openframe.rb
+
+# Install from the local formula and verify it resolves
+brew install --build-from-source Formula/openframe.rb
+
+# Execute the formula's own `test do` block, if defined
+brew test openframe
 ```
 
-> Homebrew taps are conventionally named `<owner>/<name>` with the `homebrew-` prefix stripped, so a clone of `homebrew-openframe` is tapped as `flamingo-stack/openframe`.
+These commands are standard Homebrew tooling, not scripts defined in this repository — none of `brew style`, `brew audit`, or `brew test` is wired into a workflow file found here. The only automated checks confirmed to run against pull requests in this repository are the two GitHub Actions workflows under `.github/workflows/`:
 
-#### 2. Style and lint
+- `flamingo-code-review.yml` reviews the diff on pull request events (`opened`, `ready_for_review`, `reopened`, `labeled`, `synchronize`) and on-demand via a `@flamingo-review` comment. It performs an AI-assisted code review, not a test run, and posts findings as a check and PR comment.
+- `code-documentation.yml` rebuilds the code graph on pushes to the default branch and, on dispatch from the hub, regenerates this documentation set. It also does not execute functional tests.
 
-Run Homebrew's style checker against the changed file before anything else — it catches most formatting issues a reviewer would otherwise flag:
+Because the repository's CODEOWNERS routes every path (`*`) to `@flamingo-stack/devops-engineers`, any change to a formula file — including a future test block — will require review from that team before merging.
 
-```bash
-brew style flamingo-stack/openframe
+## Writing New Tests
+
+If you are adding or modifying a formula in this repository, the practical way to add test coverage is inside the formula's own `test do` block, which is the mechanism Homebrew provides in place of an external test framework. A minimal pattern looks like:
+
+```ruby
+class Openframe < Formula
+  desc "OpenFrame client"
+  homepage "https://github.com/flamingo-stack/homebrew-openframe"
+  url "https://github.com/flamingo-stack/openframe/releases/download/vX.Y.Z/openframe-client.tar.gz"
+  sha256 "REPLACE_WITH_ACTUAL_SHA256"
+
+  def install
+    bin.install "openframe"
+  end
+
+  test do
+    system "#{bin}/openframe", "--version"
+  end
+end
 ```
 
-#### 3. Audit
+> The formula contents above are illustrative only — no such file currently exists in this repository. Replace the `url`, `sha256`, and binary name with the actual release artifact and verify them against the real OpenFrame client release before committing.
 
-`brew audit` performs deeper correctness checks (URL reachability conventions, checksum presence, version/format conventions, and cask-specific rules such as `livecheck` blocks and artifact stanzas):
+Guidelines for any test block added here:
 
-```bash
-brew audit --cask flamingo-stack/openframe/<cask-name>
-```
+- Keep it fast and hermetic — `brew test` runs in CI-like sandboxes and should not depend on network services beyond what `brew install` already fetched.
+- Assert on observable, stable behavior (for example, a `--version` or `--help` exit code), not on internals of the OpenFrame client binary itself — those are tested in the client's own repository, not here.
+- Any change to `Formula/*.rb` will go through `flamingo-code-review.yml` automatically on the pull request events it listens for; expect review feedback there in addition to CODEOWNERS sign-off.
 
-Replace `<cask-name>` with the actual token defined in the cask file you are validating (for example, the token used to install the OpenFrame client, as covered in the Getting Started installation guides).
+For anything beyond formula-level smoke testing — unit tests of the OpenFrame client binary, the backend services, or the frontend — those suites live in their own repositories and are out of scope for this tap. This repository's job is solely to make a working binary installable via `brew install`; end-to-end behavior of the client itself should be exercised where that code lives, not here.
 
-#### 4. Install smoke test
+## Coverage Requirements
 
-The most meaningful "test" for a tap is a real install. Run it locally before opening a pull request:
+No coverage tool, coverage threshold, or coverage-reporting workflow was found configured in this repository. There is no `package.json` `test` script, no `pom.xml` Surefire/Jacoco configuration, and no coverage gate declared in either `.github/workflows/code-documentation.yml` or `.github/workflows/flamingo-code-review.yml`.
 
-```bash
-brew install --cask flamingo-stack/openframe/<cask-name>
-```
+In practice, the correctness bar for a Homebrew tap is binary, not percentage-based:
 
-To verify behavior without actually downloading and installing (useful when iterating on metadata only), use `--dry-run`:
+- `brew audit --strict` passing (formula metadata, checksum, style conventions).
+- `brew install` succeeding against the pinned `url`/`sha256`.
+- The formula's `test do` block (if present) exiting successfully.
 
-```bash
-brew install --cask --dry-run flamingo-stack/openframe/<cask-name>
-```
+Flamingo Code Review (`flamingo-code-review.yml`) is the enforced quality gate on pull requests in this repository — it runs the organization's review rule catalog against changes, with CODEOWNERS (`@flamingo-stack/devops-engineers`) required to approve every change. There is no separate numeric coverage requirement enforced here; treat "does `brew install` succeed and does the client it installs actually run" as the de facto bar for any change to the formula.
 
-#### 5. Upgrade and uninstall paths
-
-If your change touches versioning, `livecheck`, or `uninstall`/`zap` stanzas, also verify the upgrade and removal paths:
-
-```bash
-brew upgrade --cask flamingo-stack/openframe/<cask-name>
-brew uninstall --cask flamingo-stack/openframe/<cask-name>
-```
-
-These map directly to the day-to-day flows a user of this tap goes through, documented from the consumer's perspective in the install and upgrade/uninstall how-to guides.
-
-#### 6. Clean up your local tap
-
-Once done, untap your local checkout to avoid it shadowing the published tap in future `brew` operations:
-
-```bash
-brew untap flamingo-stack/openframe
-```
-
-> There is no CI workflow file in this repository dedicated to running these checks automatically on every push to source files (the workflows present, `.github/workflows/code-documentation.yml` and `.github/workflows/flamingo-code-review.yml`, drive the documentation pipeline and the automated code review bot — they are not a test runner for the Cask/Formula definitions). Run the commands above locally before opening a pull request.
-
----
-
-### Writing new tests
-
-"Writing a test" in this repository means writing (or updating) the Cask/Formula definition so that it passes `brew style` and `brew audit`, and verifying it with a real install — there is no test file format to author.
-
-When you add a new cask or formula, or modify an existing one, go through this checklist:
-
-1. **Syntax and style** — run `brew style` against the file and fix any reported violations before moving on.
-2. **Required stanzas** — make sure the definition has the fields `brew audit` expects: a `version`, a `sha256` (or equivalent checksum mechanism), a `url`, and, for casks, the correct `app`/`pkg`/`binary` artifact stanza for how the OpenFrame client is packaged.
-3. **Naming** — the cask/formula token must match Homebrew's naming conventions (lowercase, hyphenated) so it resolves the way the install how-to guides describe.
-4. **Livecheck** — if the cask tracks upstream releases, confirm or add a `livecheck` block so future version bumps can be audited automatically.
-5. **Install verification** — actually install it locally (`brew install --cask ...`) and confirm the OpenFrame client lands where expected and launches/functions as documented.
-6. **Channel variants** — if your change affects how a specific release channel (stage, dev, or a pinned version) is selected, verify each supported channel installs correctly, matching the scenarios described in the "install a specific channel" how-to guide.
-7. **Upgrade/uninstall** — if you touched version pinning or cleanup stanzas, run the upgrade and uninstall commands above to confirm they still behave correctly end to end.
-
-Before submitting, double-check your change is scoped to the Cask/Formula definitions under this tap — do not try to vendor or duplicate the OpenFrame client's own source or build artifacts into this repository; those belong to their owning repositories and are referenced by this tap via `url`/checksum only.
-
-> Code owned by the DevOps engineers team governs this repository (see `.github/CODEOWNERS`): any pull request against the tap's files is reviewed under that ownership, so keep changes narrowly scoped to the Cask/Formula definitions and their supporting metadata.
-
----
-
-### Coverage requirements
-
-There is no code-coverage tool, coverage threshold, or coverage report configured for this repository — the repository graph recorded no manifest, no test framework, and no coverage configuration (`"verified": true` with empty `frontend`, `backend`, and `setup` sections). Treat "coverage" here as **scenario coverage** instead of statement/line coverage:
-
-| Scenario | Must be verified before merging |
-|---|---|
-| Fresh install | `brew install --cask` succeeds for every cask token changed or added |
-| Upgrade from a previous version | `brew upgrade --cask` succeeds when the cask's version/checksum changes |
-| Uninstall / zap | `brew uninstall --cask` removes the installed artifact cleanly |
-| Every supported channel | Each release channel the cask exposes (stable, stage, dev) installs correctly |
-| Style and audit | `brew style` and `brew audit` both report no violations |
-
-A change that only edits a version bump or checksum should, at minimum, be run through `brew style`, `brew audit`, and a real `brew install --cask` against the new definition before it is merged. A change that adds a new cask/formula, or alters artifact/uninstall stanzas, should additionally go through the upgrade and uninstall scenarios above.
-
-Because the automated review workflow in this repository (`flamingo-code-review.yml`) performs code review rather than functional testing, it does not substitute for the manual `brew style` / `brew audit` / install verification described above — run those commands yourself as part of your local workflow before requesting review.
+For broader development setup — cloning the related OpenFrame repositories, running their own test suites, and local environment configuration — refer to the [Development Overview](../README.md), [Environment Setup](../setup/environment.md), and [Local Development](../setup/local-development.md) guides. End users installing the client through this tap should follow [Install OpenFrame Client via Homebrew](../../getting-started/how-to/install-openframe-client-via-homebrew.md).

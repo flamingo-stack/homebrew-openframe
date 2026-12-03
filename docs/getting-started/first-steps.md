@@ -1,109 +1,123 @@
-## First Steps
 
-This page walks you through what to do right after you've installed the OpenFrame client using the `homebrew-openframe` Homebrew tap. It assumes you have already completed the installation described in the [Quick Start](./quick-start.md) guide, with the [Prerequisites](./prerequisites.md) satisfied. If you haven't installed anything yet, start there before continuing here.
+# First Steps
 
-This repository is a **Homebrew tap**: a Git repository that holds the Homebrew cask/formula definitions Homebrew uses to install, upgrade, and uninstall the OpenFrame client on macOS. It does not contain application source code, a frontend, or a backend service — its job is to tell `brew` where to fetch the OpenFrame client and how to manage it on your system. Keep that in mind as you read the rest of this guide: "configuration" here mostly means choosing the right Homebrew tap/cask/channel, not editing an app config file.
+This guide walks you through what to do right after you install the OpenFrame client through the `flamingo-stack/homebrew-openframe` Homebrew tap. It assumes you have already completed the installation steps described in [Quick Start](./quick-start.md); if you have not installed the client yet, follow [How to Install OpenFrame Client via Homebrew](./how-to/install-openframe-client-via-homebrew.md) first.
 
-> **Note**
-> Because this is a Homebrew tap rather than a running application, there is no admin UI, API, or dashboard shipped from this repository itself. Once the client is installed, its ongoing behavior and any in-app configuration are governed by the OpenFrame client itself, not by this tap.
+> **Scope note:** This repository is a Homebrew tap — it packages and distributes the OpenFrame client formula for macOS and Linuxbrew users. It does not itself run a service, expose an API, or publish a library consumed by other repositories. Everything below is about the client you install through it, not about building or modifying the tap.
 
----
+## Before You Begin
 
-### 1. First 5 things to do after installation
+Confirm you have:
 
-Once `brew install` has completed successfully, work through these five checks before you rely on the client day to day.
+- `brew` installed and on your `$PATH`.
+- Completed the tap-and-install sequence from [How to Install OpenFrame Client via Homebrew](./how-to/install-openframe-client-via-homebrew.md).
+- Reviewed the general requirements in [Prerequisites](./prerequisites.md) if you have not already.
 
-#### 1. Confirm the cask installed correctly
+If any of these are missing, go back to [Quick Start](./quick-start.md) before continuing.
 
-Run Homebrew's info command against the cask to confirm the version and install path Homebrew recorded:
+## The First 5 Things To Do After Installation
 
-```bash
-brew info --cask openframe
-```
+### 1. Verify the Installation
 
-If the command returns cask details (version, install location, caveats) rather than an error, the tap was added and the cask resolved correctly.
-
-#### 2. Verify you're tracking the tap you expect
-
-Homebrew taps can be added more than once or from a wrong source by mistake. List the taps you have registered to confirm `flamingo-stack/homebrew-openframe` (or its configured tap name) is present:
+Confirm Homebrew installed the formula correctly and that the binary resolves on your `$PATH`:
 
 ```bash
-brew tap
+brew list openframe
 ```
-
-#### 3. Decide which release channel you need
-
-The OpenFrame client can be installed from different channels (for example, a stable channel versus stage or dev channels used for pre-release testing). Before you integrate the client into daily workflows, confirm you installed the channel appropriate for your use case. If you are not sure which channel you used, or need a non-default one, follow [Install a specific OpenFrame Client channel (stage or dev)](./how-to/install-a-specific-openframe-client-channel-stage-or-dev.md).
-
-#### 4. Check the installed client's version and location
-
-Confirm the binary Homebrew linked is the one your shell resolves:
 
 ```bash
 which openframe
+```
+
+If `brew list openframe` does not show installed files, revisit the tap and install steps in [How to Install OpenFrame Client via Homebrew](./how-to/install-openframe-client-via-homebrew.md) before proceeding — the remaining steps assume a successful install.
+
+### 2. Check the Installed Version
+
+```bash
 openframe --version
 ```
 
-If `which` does not resolve or you see a "command not found" error, revisit the installation steps in [Install the OpenFrame Client with Homebrew](./how-to/install-the-openframe-client-with-homebrew.md) before continuing — a missing shell link is the most common first-run issue.
+Record this output. When you ask for help or file an issue, the version string is one of the first things a maintainer will ask for.
 
-#### 5. Note how you will keep the client up to date
+### 3. Review Available Commands
 
-Decide now whether you'll update manually or as part of a routine `brew upgrade` pass across your machine. Review [Upgrade or uninstall the OpenFrame Client cask](./how-to/upgrade-or-uninstall-the-openframe-client-cask.md) so you know the exact commands before you need them, rather than discovering them during an incident.
+Inspect what the client can do before configuring anything:
 
----
-
-### 2. Common initial configuration
-
-Because this repository only defines how Homebrew fetches and manages the client, "configuration" at this layer is limited to a few tap- and cask-level choices rather than application settings:
-
-| Configuration point | What it controls | Where to act |
-|---|---|---|
-| Which tap is registered | Which repository Homebrew pulls cask definitions from | `brew tap` / `brew untap` |
-| Which channel/cask variant is installed | Stable vs. stage vs. dev builds of the client | See the channel how-to guide below |
-| Cask install vs. upgrade vs. removal | Lifecycle of the client binary on your Mac | See the upgrade/uninstall how-to guide below |
-
-If you need to switch channels later (for example, moving from a dev build to stable, or vice versa), do not simply reinstall on top of the existing cask — follow the channel-switching steps in [Install a specific OpenFrame Client channel (stage or dev)](./how-to/install-a-specific-openframe-client-channel-stage-or-dev.md) to avoid leaving a stale cask reference behind.
-
-Any further configuration — authentication, device enrollment, connecting the client to an OpenFrame server, UI preferences, and so on — belongs to the OpenFrame client application itself, not to this Homebrew tap. Consult your OpenFrame deployment's own configuration surface for those settings; this tap's scope ends at "the binary is installed and up to date on your machine."
-
----
-
-### 3. Exploring key features
-
-Since this repository's only surface area is the Homebrew packaging layer, the "features" worth exploring here are the Homebrew-level operations it enables:
-
-- **Installing the client** — the baseline flow covered in [Install the OpenFrame Client with Homebrew](./how-to/install-the-openframe-client-with-homebrew.md). Revisit this if you ever need to install OpenFrame on an additional Mac.
-- **Installing a non-default channel** — useful if you're validating a pre-release build or need a stage/dev build for testing. See [Install a specific OpenFrame Client channel (stage or dev)](./how-to/install-a-specific-openframe-client-channel-stage-or-dev.md).
-- **Upgrading in place** — pulling a newer cask definition and relinking the binary without a full reinstall. See [Upgrade or uninstall the OpenFrame Client cask](./how-to/upgrade-or-uninstall-the-openframe-client-cask.md).
-- **Clean removal** — the same upgrade/uninstall guide also covers fully removing the cask if you need to decommission a machine or start over with a different channel.
-
-```mermaid
-flowchart LR
-  tap[Homebrew Tap<br/>flamingo-stack/homebrew-openframe] --> install[brew install --cask openframe]
-  install --> client[OpenFrame Client on macOS]
-  client --> upgrade[brew upgrade --cask openframe]
-  client --> uninstall[brew uninstall --cask openframe]
-  upgrade --> client
+```bash
+openframe --help
 ```
 
-Once the client itself is installed and running, its day-to-day features (enrollment, monitoring, management workflows, and so on) are part of the OpenFrame client application and its connected OpenFrame server — not something this tap repository configures or exposes. Treat this tap purely as the install/upgrade/uninstall mechanism, and look to your OpenFrame client and server documentation for everything after the binary lands on disk.
+Read through the subcommands listed. Treat this output as the authoritative reference for your installed version — command names and flags can change between releases, and `--help` always reflects the binary actually on disk.
 
----
+### 4. Locate or Create Your Configuration
 
-### 4. Where to get help
+Most CLI tools in the OpenFrame family read local configuration and credentials from a dotfile or config directory under your home directory. Check whether one already exists:
 
-If something in the install, upgrade, or channel-selection flow doesn't behave as expected:
+```bash
+ls -la "$HOME" | grep -i openframe
+```
 
-1. **Re-check the relevant how-to guide first.** Each of the three linked guides in this document walks through the exact `brew` commands for its scenario — most issues (wrong channel, stale tap, failed upgrade) are resolved by re-running the correct sequence from the matching guide rather than improvising new commands.
-2. **Confirm prerequisites.** Revisit [Prerequisites](./prerequisites.md) to confirm your macOS version, Homebrew installation, and any other requirements are met — a surprising number of install failures trace back to an outdated Homebrew install rather than the tap itself.
-3. **Re-run Quick Start from scratch.** If you're unsure what state your installation is in, the [Quick Start](./quick-start.md) guide is safe to work through again end-to-end.
-4. **File an issue.** If you've confirmed the prerequisites and followed the relevant how-to guide and still hit a problem, open an issue against this tap repository at [https://github.com/flamingo-stack/homebrew-openframe/issues](https://github.com/flamingo-stack/homebrew-openframe/issues). Include the output of `brew info --cask openframe`, `brew tap`, and the exact command you ran.
-5. **Check open pull requests** at [https://github.com/flamingo-stack/homebrew-openframe/pulls](https://github.com/flamingo-stack/homebrew-openframe/pulls) if you suspect a fix or channel update is already in progress.
+If no configuration exists yet, the client typically creates one on first run of a command that needs it (for example, a login or connect command). Run the client once with `--help` on a specific subcommand to see whether it expects a config path or environment variable before you set anything manually:
 
-If your question is about the OpenFrame client's runtime behavior rather than its installation via Homebrew (for example, enrollment, connectivity to an OpenFrame server, or in-app features), that falls outside this tap's scope — consult the documentation and support channels for the OpenFrame client and server themselves.
+```bash
+openframe <subcommand> --help
+```
 
----
+Replace `<subcommand>` with one of the entries you saw in step 3.
 
-### Where this leaves you
+### 5. Confirm Connectivity to Your OpenFrame Environment
 
-At this point you should have confirmed the cask is installed, know which channel you're on, can find the version and location of the binary, and know where to go for upgrades, uninstalls, or help. From here, the natural next step for most readers is simply using the installed OpenFrame client day to day; if you later need to change channels or remove the client, the two how-to guides referenced above cover those flows in full.
+The OpenFrame client is a thin entry point to a broader OpenFrame deployment (gateway, API, and management services). Before relying on it day to day, confirm it can actually reach your target environment — run whichever status, ping, or connect subcommand `openframe --help` surfaced for your installed version. If the command reports a connection failure, the issue is almost always environment configuration (endpoint URL, credentials, or network access) rather than the Homebrew package itself.
+
+## Common Initial Configuration
+
+Once the binary is confirmed working, set up the basics:
+
+- **Shell completion.** If the client ships a completion subcommand (check `openframe --help` for `completion` or similar), enable it for your shell so subcommands and flags tab-complete.
+- **Target environment.** Identify the OpenFrame deployment you intend to point the client at (hostname, URL, or environment name) — consult your own deployment's configuration rather than guessing at a default, since no default endpoint, username, or password ships with this tap.
+- **Credentials.** If a subcommand requires authentication, follow the prompts it gives you interactively rather than hardcoding secrets into shell history. Store any generated config or token files only in the location the client itself reports.
+- **Keeping the client current.** Since the client is distributed via Homebrew, routine upgrades are a `brew` operation:
+
+```bash
+brew update
+brew upgrade openframe
+```
+
+Re-run `openframe --version` afterward to confirm the upgrade took effect.
+
+## Exploring Key Features
+
+With the client installed and reachable, spend time exploring what it exposes:
+
+1. **Command tree.** Walk through each top-level subcommand from `openframe --help` and its own `--help` output. This is the fastest way to build a mental map of what the client can orchestrate against your OpenFrame environment.
+2. **Status and diagnostics.** Look for any status, info, or diagnose-style subcommand — these are usually the safest commands to run first since they are read-only and help confirm the client is talking to the right environment.
+3. **Environment-specific actions.** Once you're confident in connectivity, move on to the subcommands that act on your OpenFrame deployment (for example, managing resources or triggering operations exposed by your installed version). Always check `--help` on an unfamiliar subcommand before running it against anything you care about.
+
+If you plan to go beyond using the pre-built client — for instance, contributing to the broader OpenFrame project, understanding how its pieces fit together, or running a full development environment locally — the development documentation covers that ground:
+
+- [Development Overview](../development/README.md) — where to start if you want to build or modify OpenFrame components rather than just consume the Homebrew-packaged client.
+- [Environment Setup](../development/setup/environment.md) and [Local Development](../development/setup/local-development.md) — setting up a full local OpenFrame stack.
+- [Architecture Overview](../development/architecture/README.md) — how the client relates to the rest of the OpenFrame system.
+- [Security Overview](../development/security/README.md) — security practices relevant to running and configuring OpenFrame components.
+- [Testing Overview](../development/testing/README.md) — how changes to OpenFrame components are validated.
+- [Contributing Guidelines](../development/contributing/guidelines.md) — how to propose changes, including to this Homebrew tap itself.
+
+## Where To Get Help
+
+- **Built-in help.** `openframe --help` and `openframe <subcommand> --help` are always the fastest, most version-accurate source of truth for what your installed client supports.
+- **This tap's issue tracker.** For problems specific to installing or upgrading via Homebrew (formula failures, tap issues, version mismatches), open an issue at `https://github.com/flamingo-stack/homebrew-openframe/issues`.
+- **Pull requests.** If you've found a fix for the formula or tap configuration, see [Contributing Guidelines](../development/contributing/guidelines.md) before opening a pull request at `https://github.com/flamingo-stack/homebrew-openframe/pulls`.
+- **Releases.** To see what changed between client versions, check `https://github.com/flamingo-stack/homebrew-openframe/releases`.
+- **Broader OpenFrame questions.** For questions about the OpenFrame platform itself (architecture, APIs, deployment) rather than the Homebrew packaging, start from [Development Overview](../development/README.md), which links out to the relevant development documentation.
+
+## Recap
+
+| Step | What You Did |
+|---|---|
+| 1 | Verified the Homebrew install and `$PATH` resolution |
+| 2 | Checked the installed client version |
+| 3 | Reviewed available commands via `--help` |
+| 4 | Located or prepared client configuration |
+| 5 | Confirmed connectivity to your OpenFrame environment |
+
+From here, revisit [Quick Start](./quick-start.md) if you skipped any setup steps, or continue into the [Development Overview](../development/README.md) if your next goal is building against OpenFrame rather than just running the client.

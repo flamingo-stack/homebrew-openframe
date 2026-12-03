@@ -1,156 +1,130 @@
-## Quick Start
+#  Quick Start
 
-`homebrew-openframe` is the [Homebrew](https://brew.sh) tap that distributes the **OpenFrame Client** as a Homebrew cask, so macOS users can install, upgrade, and uninstall the OpenFrame Client with a few `brew` commands instead of a manual download.
+> Homebrew Openframe (`flamingo-stack/homebrew-openframe`) is a Homebrew tap: a small Git repository of Ruby formula files that teaches the `brew` package manager how to find, download, and install OpenFrame tools on macOS (and Linux, where Homebrew is supported). This page gets you from zero to a working OpenFrame CLI install in about five minutes.
 
-This page gets you from zero to a running OpenFrame Client install in under 5 minutes.
+## What This Repository Is For
 
-> **Note:** This repository is a Homebrew tap (a package-definition repository). It does not ship its own application code, server, or library — it points Homebrew at the OpenFrame Client cask definition so `brew` can fetch and install it. The actual OpenFrame Client application lives in a separate repository (OpenFrame CLI), which is outside the scope of this tap.
+A Homebrew tap does not ship application code — it ships **formulas**: Ruby recipes that tell Homebrew where to fetch a release artifact, how to verify it, and how to link its binaries onto your `$PATH`. Tapping this repository adds `flamingo-stack/openframe` as a source Homebrew will search when you run `brew install`.
 
----
+The repository graph currently shows no upstream dependencies or downstream consumers recorded for this tap — it is a leaf in the Flamingo ecosystem, consumed directly by end users through the `brew` command rather than by other repositories.
 
-### Prerequisites
+## Tl;Dr: 5-Minute Setup
 
-- **macOS** with [Homebrew](https://brew.sh) installed.
-- A terminal (`Terminal.app`, `iTerm2`, etc.).
-
-If you don't have Homebrew yet, install it first by following the instructions at [https://brew.sh](https://brew.sh), then come back here.
-
-For a more complete environment checklist, see [Prerequisites](./prerequisites.md).
-
----
-
-### TL;DR: 5-Minute Setup
-
-Tap this repository and install the OpenFrame Client cask:
+If you already have Homebrew installed, this is the entire setup:
 
 ```bash
-# 1. Add the flamingo-stack OpenFrame tap
+# 1. Add the OpenFrame tap to your local Homebrew installation
 brew tap flamingo-stack/openframe
 
-# 2. Install the OpenFrame Client
-brew install --cask openframe-client
+# 2. Install the OpenFrame client formula from the tap
+brew install openframe
 
-# 3. Verify the tap is registered
-brew tap-info flamingo-stack/openframe
+# 3. Confirm the binary is on your PATH
+openframe --version
 ```
 
-That's it — Homebrew resolves the cask from this tap, downloads the OpenFrame Client, and installs it like any other macOS application.
+That's it — three commands. The sections below walk through each step, what to expect, and what to do if something does not come up as shown.
 
-> For the full, step-by-step walkthrough (including channel selection and verification steps), see [Install the OpenFrame Client with Homebrew](./how-to/install-the-openframe-client-with-homebrew.md).
+> **Note:** If you do not have Homebrew yet, install it first from [brew.sh](https://brew.sh) before running the commands above. Homebrew itself is a prerequisite of this tap, not something this repository installs for you.
 
----
+## Prerequisites
 
-### "Hello World": Your First Install
+Before tapping this repository, make sure you have:
 
-Think of this tap the same way you'd think of any Homebrew formula/cask repository: tapping it registers the repository as a source of installable packages, and `install` pulls down the actual software.
+| Requirement | Why You Need It |
+|---|---|
+| Homebrew package manager | This repository only works as a Homebrew tap; `brew` must already be installed |
+| macOS or Linux shell access | `brew tap` and `brew install` run from a terminal |
+| Network access to GitHub | Homebrew clones this repository and downloads release artifacts over HTTPS |
+
+For a fuller rundown of these requirements, see [Prerequisites](./prerequisites.md).
+
+## Step-By-Step: Hello World with OpenFrame
+
+Think of this walkthrough as the "Hello World" of this tap: it proves the tap resolves, the formula installs cleanly, and the resulting binary runs.
+
+### 1. Tap the Repository
 
 ```bash
-# Tap the repository
 brew tap flamingo-stack/openframe
-
-# List what the tap provides (sanity check)
-brew search openframe
-
-# Install the default (stable) OpenFrame Client build
-brew install --cask openframe-client
 ```
 
-Once installed, confirm the app is present:
+`brew tap` clones `https://github.com/flamingo-stack/homebrew-openframe` into Homebrew's local taps directory and registers its formulas as installable. You only need to do this once per machine.
+
+### 2. Install the Formula
 
 ```bash
-# Confirm the cask is installed
-brew list --cask | grep openframe-client
-
-# Open the installed application
-open -a "OpenFrame Client"
+brew install openframe
 ```
 
-#### Expected Output
+Homebrew reads the formula from this tap, downloads the referenced OpenFrame release, and links the resulting executable into your Homebrew `bin` directory (already on your `$PATH` if Homebrew itself is set up correctly).
 
-A successful tap and install looks like this:
+### 3. Verify the Install
+
+```bash
+openframe --version
+```
+
+Expected output is a version string reported by the OpenFrame CLI, for example:
 
 ```text
-==> Tapping flamingo-stack/openframe
-Cloning into '/opt/homebrew/Library/Taps/flamingo-stack/homebrew-openframe'...
-Tapped 1 cask (XX files, XXX.XKB).
-
-==> Downloading OpenFrame Client
-==> Installing Cask openframe-client
-==> Moving App 'OpenFrame Client.app' to '/Applications/OpenFrame Client.app'
-🍺  openframe-client was successfully installed!
+openframe version <version>
 ```
 
-Running `brew list --cask` afterward should show `openframe-client` in the list of installed casks, and `/Applications/OpenFrame Client.app` should exist on disk.
+The exact version depends on which release the formula currently points to. If the command is not found, double check that Homebrew's `bin` directory is on your `$PATH` — this is usually already configured by the Homebrew installer itself.
 
-> If `brew search openframe` returns nothing, double-check the tap name was typed exactly as `flamingo-stack/openframe` and that `brew tap-info flamingo-stack/openframe` reports it as installed.
+### 4. List What the Tap Provides
 
----
-
-### Installing a Specific Channel (Optional)
-
-OpenFrame Client builds may be published under different channels (for example, a stable channel versus pre-release channels such as stage or dev). If you need something other than the default stable build — to test an upcoming release, for instance — follow [Install a specific OpenFrame Client channel (stage or dev)](./how-to/install-a-specific-openframe-client-channel-stage-or-dev.md) instead of the default `brew install --cask openframe-client` command above.
-
----
-
-### Upgrading and Uninstalling
-
-Homebrew casks are upgraded and removed the same way as any other cask:
+To see every formula this tap exposes:
 
 ```bash
-# Upgrade to the latest version published on your tapped channel
-brew upgrade --cask openframe-client
+brew search flamingo-stack/openframe
+```
 
-# Uninstall the OpenFrame Client
-brew uninstall --cask openframe-client
+And to inspect the formula definition itself before installing:
 
-# Remove the tap entirely (optional cleanup)
+```bash
+brew info flamingo-stack/openframe/openframe
+```
+
+## Expected Results
+
+After following the steps above, you should have:
+
+- The tap `flamingo-stack/openframe` registered locally (confirm with `brew tap`, which lists it among your tapped repositories)
+- An `openframe` binary installed and callable from any shell session
+- `openframe --version` returning a version string without errors
+
+If `brew install openframe` reports a formula error or a download failure, re-run `brew update` to refresh tap metadata, then retry the install. Persistent failures are worth reporting via [Issues](https://github.com/flamingo-stack/homebrew-openframe/issues) on this repository.
+
+## Keeping Your Install Current
+
+Homebrew formulas are versioned by the tap, not by your local cache. To pick up a newer OpenFrame release:
+
+```bash
+brew update
+brew upgrade openframe
+```
+
+`brew update` refreshes the tap's formula definitions from `flamingo-stack/homebrew-openframe`; `brew upgrade` then reinstalls the binary at the newer pinned version.
+
+## Uninstalling
+
+If you need to remove OpenFrame or the tap entirely:
+
+```bash
+# Remove the installed binary
+brew uninstall openframe
+
+# Remove the tap itself
 brew untap flamingo-stack/openframe
 ```
 
-Full details, including what to do if an upgrade seems stuck or you need to switch channels, are in [Upgrade or uninstall the OpenFrame Client cask](./how-to/upgrade-or-uninstall-the-openframe-client-cask.md).
+## Next Steps
 
----
+- Walk through the dedicated how-to guide for this exact flow: [Install OpenFrame Client via Homebrew](./how-to/install-openframe-client-via-homebrew.md)
+- Read the broader [Introduction](./introduction.md) to understand how this tap fits into the rest of OpenFrame
+- Review [Prerequisites](./prerequisites.md) if `brew tap` or `brew install` failed for environment reasons
+- Continue to [First Steps](./first-steps.md) once the CLI is installed, to start using OpenFrame day to day
 
-### How This Fits Together
-
-```mermaid
-flowchart LR
-  user["Developer / macOS User"]
-  brew["brew CLI"]
-  tap["flamingo-stack/homebrew-openframe (this repo)"]
-  cask["openframe-client cask definition"]
-  app["OpenFrame Client.app"]
-
-  user -->|brew tap| brew
-  brew -->|registers| tap
-  tap -->|provides| cask
-  user -->|brew install --cask| brew
-  brew -->|reads| cask
-  brew -->|installs| app
-```
-
-This repository's only job is to hold the cask definition that `brew` reads. The actual OpenFrame Client application binary and its runtime behavior are maintained in the OpenFrame CLI repository; this tap simply tells Homebrew where to fetch it.
-
-> Index coverage for this repository's ecosystem graph is partial: OpenFrame CLI and OpenFrame OSS Tenant are not currently indexed, so no consumer relationships are recorded here. Absence of a recorded consumer does not mean nothing depends on this tap — it only means the graph has no fresh snapshot for those repositories yet.
-
----
-
-### Troubleshooting Quick Checks
-
-| Symptom | Check |
-|---|---|
-| `brew tap flamingo-stack/openframe` fails | Confirm Homebrew itself is installed and up to date (`brew --version`, `brew update`). |
-| `brew search openframe` shows nothing after tapping | Re-run `brew tap-info flamingo-stack/openframe` to confirm the tap is registered. |
-| `brew install --cask openframe-client` fails to find the cask | Verify the tap name is exactly `flamingo-stack/openframe` (no typos, correct case). |
-| App doesn't appear in `/Applications` | Re-run `brew list --cask` to confirm the cask reports as installed, then retry `brew reinstall --cask openframe-client`. |
-
----
-
-### Next Steps
-
-- Walk through the detailed installation flow in [Install the OpenFrame Client with Homebrew](./how-to/install-the-openframe-client-with-homebrew.md).
-- If you need a non-default build, read [Install a specific OpenFrame Client channel (stage or dev)](./how-to/install-a-specific-openframe-client-channel-stage-or-dev.md).
-- When it's time to update or remove the client, see [Upgrade or uninstall the OpenFrame Client cask](./how-to/upgrade-or-uninstall-the-openframe-client-cask.md).
-- For background on the broader OpenFrame project this tap serves, read [Introduction](./introduction.md).
-- Before you start, make sure your machine matches [Prerequisites](./prerequisites.md).
-- Once installed, continue to [First Steps](./first-steps.md) to start using the OpenFrame Client.
+If you plan to contribute formula changes back to this tap, see the [Development Overview](../development/README.md), the [Contributing Guidelines](../development/contributing/guidelines.md), and the [Environment Setup](../development/setup/environment.md) guide for how formula changes are tested before merge.

@@ -1,50 +1,65 @@
+# Development
+
 ## Overview
 
-This is the development documentation hub for `homebrew-openframe`, the Homebrew tap that distributes the OpenFrame client (CLI and cask) to macOS users via `brew`. This section collects everything a contributor needs to set up a working environment, understand the security posture of the tap, run tests against the formula/cask definitions, and follow the contribution workflow before opening a pull request.
+This section of the documentation collects everything related to working on the `homebrew-openframe` repository as a developer or contributor: how the repository is organized, how to validate changes, how security is handled, and how to contribute changes back.
 
-The tap itself holds Homebrew formula/cask manifests rather than application source code, and it fits into the broader OpenFrame ecosystem as the distribution channel for the OpenFrame client. The repository graph currently shows no verified upstream dependencies or downstream consumers recorded for `homebrew-openframe`, and two related repositories (OpenFrame CLI, OpenFrame OSS Tenant) are not indexed from here, so this document does not claim any specific dependency relationship beyond what is observed in this tap's own manifests.
+`homebrew-openframe` is the Homebrew tap that distributes the OpenFrame client CLI for macOS (and compatible platforms where Homebrew is used). Its primary consumer-facing purpose is covered in the [Install OpenFrame Client via Homebrew](../getting-started/how-to/install-openframe-client-via-homebrew.md) guide; the pages linked from here instead cover the engineering side of maintaining that tap: formula structure, release/testing practices, and contribution rules.
 
-> **Note:** Index coverage for this repository's ecosystem is partial. An absence of a recorded consumer or dependency above is not proof that none exists — it only reflects what the current graph snapshot could see.
+> **Note**
+> According to the organization's dependency graph, this repository currently publishes no package artifact that other repositories pin as a dependency, and no other repository is recorded as consuming it directly through the code graph. Coverage of that graph is partial, so this should be read as "nothing observed," not as proof that nothing depends on it — Homebrew taps are consumed by end users running `brew install`/`brew tap`, which is outside what the code graph tracks.
 
-If you are new to OpenFrame as a whole, start with the [Introduction](../getting-started/introduction.md), check the [Prerequisites](../getting-started/prerequisites.md), and then follow the [Quick Start](../getting-started/quick-start.md) guide before coming back here for day-to-day development tasks on this tap.
+## Who This Section Is For
 
-## What lives in this section
+- **Contributors** who want to propose a change to the Homebrew formula, scripts, or supporting files.
+- **Maintainers** who review and merge changes, and who need to understand the testing and security expectations in force for this tap.
+- **New developers** who have already completed the [Quick Start](../getting-started/quick-start.md) and [First Steps](../getting-started/first-steps.md) guides and now want to go deeper into how the project itself is built and verified.
 
-The Development section is organized so you can go from "nothing installed" to "ready to submit a change" in a predictable order:
+If you have not yet set up the repository locally or installed the CLI, start with [Prerequisites](../getting-started/prerequisites.md) and [Introduction](../getting-started/introduction.md) before returning here.
 
-1. **Environment setup** — installing Homebrew, cloning the tap, and tapping it locally so your changes are testable.
-2. **Local development workflow** — iterating on formula/cask definitions and verifying them before pushing.
-3. **Security practices** — how the tap and its release artifacts should be handled safely.
-4. **Testing** — how to validate formula/cask syntax and installation behavior locally and in CI.
-5. **Contributing** — the guidelines and review expectations for pull requests against this tap.
+## What's in This Section
 
-## Quick navigation
-
-| Document | Purpose |
+| Document | What It Covers |
 |---|---|
-| [Environment Setup](./setup/environment.md) | Install prerequisites and configure your machine to work on this tap |
-| [Local Development](./setup/local-development.md) | Day-to-day workflow for editing and testing formula/cask files locally |
-| [Security](./security/README.md) | Security considerations and practices for this repository |
-| [Testing](./testing/README.md) | How to test tap changes before opening a pull request |
-| [Contributing Guidelines](./contributing/guidelines.md) | Expectations and process for contributing changes |
+| [Architecture](./architecture/README.md) | How the tap and its formula(s) are structured, and how the pieces fit together. |
+| [Testing](./testing/README.md) | How changes to the formula and supporting scripts are validated before merge. |
+| [Security](./security/README.md) | Security practices and considerations specific to this repository. |
+| [Contributing Guidelines](./contributing/guidelines.md) | The process and conventions for submitting changes. |
 
-## Related getting-started guides
+## Quick Navigation
 
-These guides live outside the Development section but are the most relevant companions when working on this tap, since they describe how end users actually consume what you are building here:
+Use this guide to jump directly to what you need:
 
-- [Introduction](../getting-started/introduction.md) — what OpenFrame is and how this tap fits in
-- [Prerequisites](../getting-started/prerequisites.md) — what needs to be installed before you begin
-- [Quick Start](../getting-started/quick-start.md) — fastest path to a working setup
-- [First Steps](../getting-started/first-steps.md) — orientation after initial setup
-- [Install the OpenFrame client with Homebrew](../getting-started/how-to/install-the-openframe-client-with-homebrew.md) — the end-user flow this tap enables
-- [Install a specific OpenFrame client channel (stage or dev)](../getting-started/how-to/install-a-specific-openframe-client-channel-stage-or-dev.md) — working with non-stable channels
-- [Upgrade or uninstall the OpenFrame client cask](../getting-started/how-to/upgrade-or-uninstall-the-openframe-client-cask.md) — lifecycle management for installed clients
+- **I want to understand how the tap is put together** → [Architecture](./architecture/README.md)
+- **I want to verify my change works before opening a pull request** → [Testing](./testing/README.md)
+- **I want to know about security practices for this repository** → [Security](./security/README.md)
+- **I'm ready to submit a change** → [Contributing Guidelines](./contributing/guidelines.md)
+- **I haven't installed the client yet and just want to use it** → [Install OpenFrame Client via Homebrew](../getting-started/how-to/install-openframe-client-via-homebrew.md)
+- **I'm brand new to the project** → [Introduction](../getting-started/introduction.md), then [Prerequisites](../getting-started/prerequisites.md), then [Quick Start](../getting-started/quick-start.md)
 
-## How to use this section
+## Typical Development Workflow
 
-- **First time contributing?** Read [Environment Setup](./setup/environment.md) first, then [Local Development](./setup/local-development.md).
-- **Making a change to a formula or cask?** Review [Testing](./testing/README.md) so you know how to validate it before opening a PR.
-- **Handling secrets, tokens, or release artifacts?** Check [Security](./security/README.md) before you commit anything.
-- **Ready to submit?** Follow [Contributing Guidelines](./contributing/guidelines.md) for PR expectations, and open your pull request at [flamingo-stack/homebrew-openframe/pulls](https://github.com/flamingo-stack/homebrew-openframe/pulls).
+```mermaid
+flowchart LR
+    A["Read Introduction and Prerequisites"] --> B["Fork and Clone the Repository"]
+    B --> C["Review Architecture"]
+    C --> D["Make a Change to the Formula or Scripts"]
+    D --> E["Run Tests Locally"]
+    E --> F{"Tests Pass?"}
+    F -->|No| D
+    F -->|Yes| G["Follow Contributing Guidelines"]
+    G --> H["Open Pull Request"]
+```
 
-If you run into a bug in the tap itself (not in the OpenFrame client it installs), file it at [flamingo-stack/homebrew-openframe/issues](https://github.com/flamingo-stack/homebrew-openframe/issues).
+To clone the repository for development:
+
+```bash
+git clone https://github.com/flamingo-stack/homebrew-openframe.git
+cd homebrew-openframe
+```
+
+For the day-to-day contribution process — branching, commit conventions, and review expectations — see the [Contributing Guidelines](./contributing/guidelines.md). Issues and proposed changes are tracked at [github.com/flamingo-stack/homebrew-openframe/issues](https://github.com/flamingo-stack/homebrew-openframe/issues) and [github.com/flamingo-stack/homebrew-openframe/pulls](https://github.com/flamingo-stack/homebrew-openframe/pulls).
+
+## How This Fits the Wider OpenFrame Project
+
+`homebrew-openframe` is a distribution-focused repository: it packages and ships the OpenFrame client so that end users can install it with Homebrew rather than building it from source. If you are looking for details on the OpenFrame client itself rather than its packaging, those details live outside this repository. Within this repository, the [Architecture](./architecture/README.md) document is the best starting point for understanding how the tap's own files are organized and how a `brew install` request resolves to the packaged client.
